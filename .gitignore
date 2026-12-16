@@ -231,3 +231,6 @@ kuavo_server/README.md
 
 # CarlOS project artifacts
 .carlos/
+kuavo_data/rosbagdata/
+kuavo_model/external_models/lingbot-vla-v2/output/
+kuavo_model/external_models/lingbot-vla-v2/log.txt

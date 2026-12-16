@@ -1,0 +1,34 @@
+# 对应 KuavoRosbag2Lerobot_left_5w.yaml 转换出的 12 维布局。
+states:
+  - observation.state.arm.position:
+      origin_keys:
+        - observation.state: {start: 0, end: 7}
+  - observation.state.effector.position:
+      origin_keys:
+        - observation.state: {start: 7, end: 8}
+  - observation.state.lower_body.position:
+      origin_keys:
+        - observation.state: {start: 8, end: 12}
+
+actions:
+  - action.arm.position:
+      origin_keys:
+        - action: {start: 0, end: 7}
+      subtract_state: false
+  - action.effector.position:
+      origin_keys:
+        - action: {start: 7, end: 8}
+      subtract_state: false
+  - action.lower_body.position:
+      origin_keys:
+        - action: {start: 8, end: 12}
+      subtract_state: false
+
+images:
+  - observation.images.head_cam_h:
+      origin_keys: observation.images.head_cam_h
+  - observation.images.wrist_cam_l:
+      origin_keys: observation.images.wrist_cam_l
+
+# 必须先针对新数据计算该文件；训练从这里而非 data.norm_stats_file 加载统计。
+norm_stats: assets/norm_stats/kuavo_left_5w.json
