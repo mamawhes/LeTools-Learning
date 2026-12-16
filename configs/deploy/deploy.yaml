@@ -15,7 +15,7 @@ env:  # 推理环境设置
   camera_encoding: h265  # 相机编码格式: "jpeg" 或 "h265"。h265 时自动订阅 H265 stream topic 并进行实时解码。
 
 inference:  # 推理和评测设置
-  go_bag_path: "/home/leju/wmy/leju/LeTools-Learning/rosbags/A41-A03-softdev-test2-5w-1208-5w_107-leju_claw-20261208202439-62-68ebda-v004.bag"    # bag 回放路径
+  go_bag_path: "/workspace/LeTools-Learning/rosbags/A41-A03-softdev-test2-5w-1208-5w_107-leju_claw-20261208202439-62-68ebda-v004.bag"    # bag 回放路径
   policy_type: client  # 要加载的模型类型,外挂模式选择client, 选择client模式后下面的pretrained_path失去作用
   pretrained_path: /path/to/checkpoint  # 要加载的权重路径。
   eval_episodes: 10  # 评测跑多少条

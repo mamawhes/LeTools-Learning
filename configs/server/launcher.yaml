@@ -193,11 +193,11 @@ adapters:
       mode: conda
       conda_env: lingbotvla2
     args:
-      checkpoint: /home/leju/wmy/leju/LeTools-Learning/kuavo_model/external_models/lingbot-vla-v2/hf_ckpt       # 必填：包含 *.safetensors 的目录
-      training_config_path: "/home/leju/wmy/leju/LeTools-Learning/kuavo_model/external_models/lingbot-vla-v2/configs/vla/kuavo/kuavo_left_5w.yaml"                                # 留空 -> configs/vla/kuavo/kuavo_real_depth.yaml
-      qwen3vl_path: /home/leju/wmy/leju/LeTools-Learning/kuavo_model/external_models/lingbot-vla-v2/qwen3-vl-4b/vla_model/Qwen3-VL-4B-Instruct            # 可留空，使用训练 YAML 中的 model.tokenizer_path
-      robot_norm_path: /home/leju/wmy/leju/LeTools-Learning/kuavo_model/external_models/lingbot-vla-v2/assets/norm_stats/kuavo_left_5w.json               # 必填：Kuavo norm stats JSON
-      robot_config_path: "/home/leju/wmy/leju/LeTools-Learning/kuavo_server/configs/lingbotvla_v2/kuavo_left_5w.yaml"  # kuavo_left_5w 只用 head_cam_h + wrist_cam_l
+      checkpoint: /workspace/LeTools-Learning/kuavo_model/external_models/lingbot-vla-v2/hf_ckpt       # 必填：包含 *.safetensors 的目录
+      training_config_path: "/workspace/LeTools-Learning/kuavo_model/external_models/lingbot-vla-v2/configs/vla/kuavo/kuavo_left_5w.yaml"                                # 留空 -> configs/vla/kuavo/kuavo_real_depth.yaml
+      qwen3vl_path: "/workspace/LeTools-Learning/kuavo_model/external_models/lingbot-vla-v2/qwen3-vl-4b/vla_model/Qwen3-VL-4B-Instruct"            # 可留空，使用训练 YAML 中的 model.tokenizer_path
+      robot_norm_path: "/workspace/LeTools-Learning/kuavo_model/external_models/lingbot-vla-v2/assets/norm_stats/kuavo_left_5w.json"               # 必填：Kuavo norm stats JSON
+      robot_config_path: "/workspace/LeTools-Learning/kuavo_server/configs/lingbotvla_v2/kuavo_left_5w.yaml"  # kuavo_left_5w 只用 head_cam_h + wrist_cam_l
       which_arm: left
       eef_dof: 1                                              # qiangnao/leju_claw=1；SG100=11
       execution_horizon: 25                                   # -1 返回模型完整 chunk
