@@ -1,0 +1,40 @@
+# 右臂 7 + 右夹爪 1 + 5W 下半身 4 = 12 维。
+# 从仓库根目录执行：
+# python kuavo_data/CvtRosbag2Lerobot.py --config-name KuavoRosbag2Lerobot_right_5w
+hydra:
+  run:
+    dir: ./outputs/data_cvt_hydra_save/singlerun/${now:%Y%m%d_%H%M%S}
+  sweep:
+    dir: ./outputs/data_cvt_hydra_save/multirun/${now:%Y%m%d_%H%M%S}
+    subdir: ${hydra:job.override_dirname}
+
+rosbag:
+  mode: normal
+  rosbag_dir: /path/to/rosbag_dir
+  target_dir: /path/to/target_dir
+  chunk_size: 100
+  lerobot_dir_resume: /path/to/lerobot_resume
+  lerobot_dir_merge: ["/path/to/lerobot1", "/path/to/lerobot2"]
+  parallel: false
+  parallel_workers: 4
+
+dataset:
+  platform_type: "5w"
+  5w_wholebody: true
+  5w_base_move: false
+  eef_type: leju_claw
+  which_arm: right
+  task_description: "Pick and Place"
+  train_hz: 10
+  main_timeline: head_cam_h
+  main_timeline_fps: 30
+  sample_drop: 10
+  dex_dof_needed: 11
+  is_binary: false
+  dex_dof_offset: 0
+  sg100_binary_open: [0, 0]
+  sg100_binary_close: [1.57, 1.57]
+  sg100_binary_ratio: 0.1
+  resize:
+    width: 848
+    height: 480
