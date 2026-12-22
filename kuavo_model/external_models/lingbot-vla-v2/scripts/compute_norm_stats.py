@@ -108,6 +108,8 @@ def collate_dict(batch_list):
 
 # Worker logic - use an initializer to avoid passing the entire dataset with every task
 _global_dataset = None
+# fork 启动方式下，父进程在创建 Pool 前写入的配置会被 worker 直接继承
+_WORKER_NORM_CFG = None
 
 def init_worker(dataset):
     global _global_dataset
@@ -120,6 +122,43 @@ def worker_fn(indices):
     # 2. Collate the list of dicts into a single large dict (Batch)
     batch = collate_dict(samples)
     return batch
+
+def worker_accumulate(task_indices):
+    """处理一整块样本：在 worker 进程内部直接完成 RunningStats 累积，
+    只把每个键的统计状态（纯 numpy/pydantic 数据，MB 级）回传给主进程。
+
+    旧实现以 micro_batch_size=1 产生 18 万个任务，每个任务把 collate 后的
+    整批 tensor 经 Pool 管道回传；容器内 torch 共享内存通道在这种规模下会
+    触发 "received 0 items of ancdata"（fd 策略）或 /dev/shm 文件/VMA 风暴
+    导致的 mmap ENOMEM 与管道堵塞，最终结果线程崩溃或主循环永久假死。
+    改成块内聚合后，任务数降到约 180，且回传载荷不含任何 torch tensor。
+    """
+    global _global_dataset, _WORKER_NORM_CFG
+    cfg = _WORKER_NORM_CFG
+    state_keys = cfg["state_keys"]
+    action_keys = cfg["action_keys"]
+    delta_norm = cfg["delta_norm"]
+    norm_merge_chunk_dim = cfg["norm_merge_chunk_dim"]
+    micro_batch_size = max(int(cfg["micro_batch_size"]), 1)
+
+    stats = {key: RunningStats() for key in action_keys + state_keys}
+
+    for start in range(0, len(task_indices), micro_batch_size):
+        batch_indices = task_indices[start:start + micro_batch_size]
+        batch = worker_fn(batch_indices)
+        # 与原主循环完全一致的逐键累积逻辑
+        for key in state_keys:
+            values = np.asarray(batch[key])
+            stats[key].update(values.reshape(-1, values.shape[-1]))
+        for key in action_keys:
+            if delta_norm[key] and not norm_merge_chunk_dim:
+                values = np.asarray(batch[key].reshape(batch[key].shape[0], -1))
+            else:
+                values = np.asarray(batch[key])
+            stats[key].update(values.reshape(-1, values.shape[-1]))
+
+    states = {key: stats[key].get_state().model_dump() for key in stats}
+    return len(task_indices), states
 
 def get_batch_indices(target_ids, batch_size):
     return [target_ids[i:i + batch_size] for i in range(0, len(target_ids), batch_size)]
@@ -141,32 +180,52 @@ def compute_norm(dataset, batch_size, stats, state_norm_keys, acton_norm_keys, d
 
     mp.set_start_method('fork', force=True)
 
-    all_batch_indices = get_batch_indices(data_ids, batch_size)
-    total_batches = len(all_batch_indices) # Total number of batches
+    # 每个 worker 任务处理一整块样本（默认 1024 帧），并在 worker 内部完成
+    # RunningStats 累积；任务数从 ~18 万降到 ~180，回传的只是统计状态。
+    # 可用环境变量 NORM_SAMPLES_PER_TASK 调整块大小。
+    samples_per_task = max(int(os.environ.get("NORM_SAMPLES_PER_TASK", "1024")), int(batch_size))
+    all_task_indices = get_batch_indices(data_ids, samples_per_task)
 
+    global _WORKER_NORM_CFG
+    _WORKER_NORM_CFG = dict(
+        state_keys=list(state_norm_keys),
+        action_keys=list(acton_norm_keys),
+        delta_norm=delta_norm,
+        norm_merge_chunk_dim=norm_merge_chunk_dim,
+        micro_batch_size=batch_size,
+    )
+
+    shard_states = []
     # With the initializer each worker initializes the dataset only once, avoiding
     # passing it along with every task.
     with mp.Pool(processes=num_workers, initializer=init_worker, initargs=(dataset,)) as pool:
         # imap_unordered returns results as soon as they are ready without preserving
         # order, which is the most efficient. Only indices are passed now, not the
         # whole dataset.
-        results_generator = pool.imap_unordered(worker_fn, all_batch_indices)
+        results_generator = pool.imap_unordered(worker_accumulate, all_task_indices)
 
-        pbar = tqdm(
-            results_generator,
-            total=total_batches,
-            unit="batch",
+        with tqdm(
+            total=len(data_ids),
+            unit="frame",
             ncols=100,
             disable=(rank != 0),
             desc=f"rank{rank}",
-        )
-        for batch in pbar:
-            for key in state_norm_keys:
-                values = np.asarray(batch[key])
-                stats[key].update(values.reshape(-1, values.shape[-1]))
-            for key in acton_norm_keys:
-                values = np.asarray(batch[key]) if (not delta_norm[key] or norm_merge_chunk_dim) else np.asarray(batch[key].reshape(batch[key].shape[0], -1))
-                stats[key].update(values.reshape(-1, values.shape[-1]))
+        ) as pbar:
+            for n_frames, states in results_generator:
+                shard_states.append(states)
+                pbar.update(n_frames)
+
+    # 各 worker 分块互不相交，这里使用与多 rank 汇总完全相同的 RunningStats.merge
+    # 一次性合并；不要逐块增量 merge，否则直方图会被反复 rebin 而扩散。
+    for key in stats.keys():
+        objs = [
+            RunningStats.from_state(RunningStatsState(**shard[key]))
+            for shard in shard_states
+            if shard.get(key) is not None
+        ]
+        if not objs:
+            raise RuntimeError(f"No worker produced stats for key={key!r}")
+        stats[key] = RunningStats.merge(objs)
 
     del pool
     del dataset
