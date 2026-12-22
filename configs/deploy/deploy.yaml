@@ -4,7 +4,7 @@ env:  # 推理环境设置
   5w_wholebody: true  # 仅5w生效；在 observation.state/action 末尾追加并控制4维下半身（kuavo_left_5w 模型按 12 维布局训练，必须开启）
   5w_base_move: false  # 仅5w生效；从 action 末尾读取 [vx, vy, vyaw] 并发布 /cmd_vel
   5w_lowerlock: [1, 1, 1, 1]  # 全身模式下按 /lb_leg_traj index 锁定；1 会锁定对应关节并使用 go_bag_path 首帧值，0 正常运动。仅动最后一个设为 [1,1,1,0]；
-  which_arm: left  # 控制左手、右手还是双手 option: both/left/right
+  which_arm: both # left right  # 控制左手、右手还是双手 option: both/left/right
   eef_type: leju_claw  # 夹爪或手型类型  option: leju_claw/qiangnao/sg100/rq2f85(仿真)
   ros_rate: 10  # 推理频率
   direct_to_wbc: false  # 是否使用direct to wbc模式。
@@ -15,7 +15,7 @@ env:  # 推理环境设置
   camera_encoding: h265  # 相机编码格式: "jpeg" 或 "h265"。h265 时自动订阅 H265 stream topic 并进行实时解码。
 
 inference:  # 推理和评测设置
-  go_bag_path: "/workspace/LeTools-Learning/rosbags/A41-A03-softdev-test2-5w-1208-5w_107-leju_claw-20261208202439-62-68ebda-v004.bag"    # bag 回放路径
+  go_bag_path: "path/to/rosbag_5w.bag"    # bag 回放路径
   policy_type: client  # 要加载的模型类型,外挂模式选择client, 选择client模式后下面的pretrained_path失去作用
   pretrained_path: /path/to/checkpoint  # 要加载的权重路径。
   eval_episodes: 10  # 评测跑多少条
