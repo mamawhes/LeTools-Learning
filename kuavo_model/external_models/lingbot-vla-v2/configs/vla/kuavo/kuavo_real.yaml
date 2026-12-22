@@ -1,17 +1,20 @@
+# Kuavo 真机双臂配置：左右臂各 7 + 左右夹爪各 1（16 维），头部 + 左右腕三个相机。
+# 在 lingbot-vla-v2 项目根目录运行；/path/to 占位路径与深度/视频教师路径需替换为真实路径。
 model:
-  model_path: /root/autodl-tmp/vla_model/LET-KUAVO-VLA-1.0-models/LET-KUAVO-VLA-1.0-models/model/hf_ckpt
-  tokenizer_path: /root/autodl-tmp/vla_model/Qwen3-VL-4B-Instruct
+  model_path: /path/to/LET-KUAVO-VLA-1.0-models/LET-KUAVO-VLA-1.0-models/model/hf_ckpt # 预训练/续训起点 HF ckpt 目录
+  tokenizer_path: /path/to/Qwen3-VL-4B-Instruct # VLM 主干（Qwen3-VL）目录
   post_training: true
   adanorm_time: true
   config_key: LingbotVLAV2Config
-  rtc_training_max_delay: 0  # >0 启用 RTC clean-prefix 训练，需小于 chunk_size
+  rtc_training_max_delay: 0  
   moe_implementation: fused
 
 data:
   datasets_type: vla
   data_name: kuavo
-  train_path: /root/LeTools-Learning/kuavo_data/rosbagdata/Circle_Selection/lerobot
+  train_path: /path/to/lerobot # LeRobot 数据集路径
   robot_config_root: configs/robot_configs
+  # 双臂槽位与预训练对齐：arm 14（左右臂各 7）、effector 2（左右夹爪各 1），共 16 个有效维。
   joints:
     - arm.position: 14
     - effector.position: 2
@@ -25,10 +28,10 @@ data:
     - effector.position: meanstd
   num_workers: 8
   use_future_image: true
-  norm_stats_file: assets/norm_stats/kuavo.json
+  norm_stats_file: assets/norm_stats/kuavo.json # 归一化统计量 JSON；训练实际读取 robot_configs/kuavo.yaml 的 norm_stats，此项用于 compute_norm_stats 默认输出与部署兜底
 
 train:
-  output_dir: output/kuavo_lingbotvla_v2_depth
+  output_dir: output/kuavo_lingbotvla_v2_depth # 输出目录
   chunk_size: 50
   moe_monitor_interval: 1000
   enable_gradient_checkpointing: true
@@ -60,6 +63,7 @@ train:
   ulysses_parallel_size: 1
   freeze_vision_encoder: false
   tokenizer_max_length: 72
+  # HF ckpt 的投影宽度固定为 55（含 padding）；各关节有效维由 joint_mask 限定。
   action_dim: 55
   max_action_dim: 55
   max_state_dim: 55
@@ -69,11 +73,11 @@ train:
   num_train_epochs: 29000
   micro_batch_size: 1
   global_batch_size: 4
-  gradient_accumulation_steps: 4  # 单卡下 1 × 1 × 4 = 4
-  max_steps: 40000
+  gradient_accumulation_steps: 4 # 单卡下有效 batch = micro_batch_size(1) × gradient_accumulation_steps(4) = 4，与 global_batch_size 一致
+  max_steps: 40000 # 训练优先终止条件：到达该全局 step 即停止
   ckpt_manager: dcp
-  save_steps: 40000
-  save_epochs: 29000
+  save_steps: 5000 # 每 N 个全局 step（一次参数更新）保存一次 ckpt；0 表示关闭，到达 max_steps 时另有兜底保存
+  save_epochs: 10000 # 每 N 个 epoch 保存一次 ckpt；max_steps 先到达时该条件通常不会触发
   enable_fp32: false
   enable_resume: true
   align_params:
@@ -88,8 +92,8 @@ train:
       image_input_size: 224
     depth:
       model_type: MoRGBD
-      moge_path: /root/autodl-tmp/vla_model/teachers/moge/model.pt
-      morgbd_path: /root/autodl-tmp/vla_model/teachers/morgbd/model.pt
+      moge_path: /path/to/teachers/moge/model.pt # MoGe 预训练权重，提供单目深度先验
+      morgbd_path: /path/to/teachers/morgbd/model.pt # MoRGBD 权重
       num_layers: 1
       num_heads: 4
       dim_head: 32
@@ -102,8 +106,8 @@ train:
       block_future_depth_to_action: true
       detach_future_image_feats: true
     video:
-      ckpt_path: /root/autodl-tmp/vla_model/teachers/dino_video/teacher_step_10000.pth
-      config_path: /root/autodl-tmp/vla_model/teachers/dino_video/config.yaml
+      ckpt_path: /path/to/teachers/dino_video/teacher_step_10000.pth # DinoVideo 预训练权重，提供视频特征
+      config_path: /path/to/teachers/dino_video/config.yaml # DinoVideo 配置文件，包含模型参数
       attention_mode: flex_block_causal
       input_size: 256
       block_suffix_to_future_video: true

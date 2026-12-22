@@ -1,4 +1,6 @@
-# 对应 KuavoRosbag2Lerobot_left_5w.yaml 转换出的 12 维布局。
+# 左手 5W 数据集的 12 维紧凑布局
+# 左臂 7（zarm_l1~l7，索引 0-6）+ 左夹爪 1（left_claw，索引 7）+ 下半身 4（wheel_lower_joint_0~3，索引 8-11）。
+# 切片区间与右手 kuavo_right_5w.yaml 完全一致，仅关节命名和腕部相机不同。
 states:
   - observation.state.arm.position:
       origin_keys:

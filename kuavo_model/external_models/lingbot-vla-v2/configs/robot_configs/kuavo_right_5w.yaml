@@ -1,0 +1,36 @@
+# 右手 5W 数据集的 12 维紧凑布局
+# 右臂 7（zarm_r1~r7，索引 0-6）+ 右夹爪 1（right_claw，索引 7）+ 下半身 4（wheel_lower_joint_0~3，索引 8-11）。
+# 切片区间与左手 kuavo_left_5w.yaml 完全一致，仅关节命名和腕部相机不同。
+states:
+  - observation.state.arm.position:
+      origin_keys:
+        - observation.state: {start: 0, end: 7}
+  - observation.state.effector.position:
+      origin_keys:
+        - observation.state: {start: 7, end: 8}
+  - observation.state.lower_body.position:
+      origin_keys:
+        - observation.state: {start: 8, end: 12}
+
+actions:
+  - action.arm.position:
+      origin_keys:
+        - action: {start: 0, end: 7}
+      subtract_state: false
+  - action.effector.position:
+      origin_keys:
+        - action: {start: 7, end: 8}
+      subtract_state: false
+  - action.lower_body.position:
+      origin_keys:
+        - action: {start: 8, end: 12}
+      subtract_state: false
+
+images:
+  - observation.images.head_cam_h:
+      origin_keys: observation.images.head_cam_h
+  - observation.images.wrist_cam_r:
+      origin_keys: observation.images.wrist_cam_r
+
+# 必须先针对新数据计算该文件；训练从这里而非 data.norm_stats_file 加载统计。
+norm_stats: assets/norm_stats/kuavo_right_5w.json
